@@ -1,10 +1,9 @@
+load("@rules_java//java:defs.bzl", "java_library")
 load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS", "classes_dir", "classes_dir_test_args")
-load("//tools-bazel:library_wrappers.bzl", "java_export", "java_library", "jvm_junit_test_classes")
+load("//tools-bazel:library_wrappers.bzl", "java_export", "jvm_junit_test_classes")
 
-# Maven resource filtering: version.properties carries ${project.version} and
-# is copied from BOTH resource roots (src/main/resources and
-# src/main/resources/ksqldb), so the jar has /ksqldb/version.properties and
-# /version.properties. $(maven_version) is the CP nano-version.
+# Maven filters version.properties into both resource roots, so the jar has /ksqldb/version.properties
+# and /version.properties.
 genrule(
     name = "version_properties",
     srcs = ["src/main/resources/ksqldb/version.properties"],
@@ -21,10 +20,8 @@ genrule(
 java_export(
     name = "ksqldb-common",
     srcs = glob(["src/main/java/**/*.java"]),
-    # java_export drops entries also present in a dependency"s jar; these are
-    # this module"s own resources (a dependency ships a same-named root file).
+    # java_export drops entries a dependency's jar also has; these files are this module's own.
     allowed_duplicate_names = ["version.properties"],
-    # Maven also publishes the test-jar (maven-jar-plugin test-jar goal).
     classifier_artifacts = {"tests": ":ksqldb-common-tests"},
     maven_coordinates = "io.confluent.ksql:ksqldb-common:$(maven_version)",
     plugins = [
@@ -62,8 +59,7 @@ java_export(
     ],
 )
 
-# Stand-in for the Maven `tests` test-jar: the whole src/test tree,
-# compiled once and shared by this module's tests and downstream modules.
+# Maven's `tests` jar: the module's test tree, compiled once for its tests and downstream modules.
 java_library(
     name = "ksqldb-common-tests",
     srcs = glob(["src/test/java/**/*.java"]),

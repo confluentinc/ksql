@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- POM template for published ksqlDB artifacts (rules_jvm_external
-     java_export pom_template). The groupId / artifactId / version /
-     dependencies placeholders below are substituted by the build; the version
-     resolves to $(maven_version) (the CP nano-version). Do not spell the
-     placeholders in this comment: they would be substituted here too. -->
+<!-- java_export's POM template. Don't spell its placeholders in this comment: they're substituted here too. -->
 <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
          xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">

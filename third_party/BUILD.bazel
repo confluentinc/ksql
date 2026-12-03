@@ -1,9 +1,7 @@
 load("@rules_java//java:defs.bzl", "java_library", "java_plugin")
 
-# Maven `provided`-scope dependencies: on the compile classpath, not shipped
-# and not in the published POM's compile/runtime closure. `neverlink` keeps
-# them off runtime classpaths; tests depend on the real @maven target instead
-# (Maven puts provided deps on the test classpath).
+# Maven `provided` dependencies: compile-only. Tests use the @maven target, since Maven puts provided
+# dependencies on the test classpath.
 [
     java_library(
         name = name + "-neverlink",
@@ -19,11 +17,8 @@ load("@rules_java//java:defs.bzl", "java_library", "java_plugin")
     ]
 ]
 
-# Annotation processors javac auto-discovers from the Maven compile classpath
-# (META-INF/services/javax.annotation.processing.Processor). Bazel only runs
-# processors that are wired explicitly, so modules that declare log4j2
-# @Plugin classes (ksqldb-common, ksqldb-cli, ksqldb-test-util) use these to
-# produce the same Log4j2Plugins.dat + native-image reflect-config.json.
+# javac auto-discovers these processors on Maven's classpath, but Bazel runs only wired ones. Modules
+# with log4j2 @Plugin classes need them for Log4j2Plugins.dat and reflect-config.json.
 java_plugin(
     name = "log4j_plugin_processor",
     processor_class = "org.apache.logging.log4j.core.config.plugins.processor.PluginProcessor",

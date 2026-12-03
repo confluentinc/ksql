@@ -1,9 +1,9 @@
+load("@rules_java//java:defs.bzl", "java_library")
 load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS")
-load("//tools-bazel:library_wrappers.bzl", "java_library", "jvm_junit_test_classes")
+load("//tools-bazel:library_wrappers.bzl", "jvm_junit_test_classes")
 
-# Reactive-streams TCK verifications are TestNG (the pom swaps surefire to
-# surefire-testng); here they run on the JUnit Platform via testng-engine. The
-# module has no main sources; its (empty) jar keeps publishing from Maven.
+# TestNG verifications, run on the JUnit Platform through testng-engine. No main sources: the empty
+# jar keeps publishing from Maven.
 java_library(
     name = "ksqldb-api-reactive-streams-tck-tests",
     testonly = True,

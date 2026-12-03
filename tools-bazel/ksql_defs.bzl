@@ -2,10 +2,8 @@
 
 load("@rules_java//java/common:java_info.bzl", "JavaInfo")
 
-# Root pom surefire <argLine>/<systemPropertyVariables> (+ common parent's
-# -Djava.awt.headless). log4j2.configurationFile points at ksqldb-test-util's
-# config exactly like Maven's file:${project.basedir}/../ksqldb-test-util/...;
-# the path is relative to the test cwd (the runfiles root), see KSQL_TEST_DATA.
+# The root pom's surefire argLine and system properties, plus the parent's headless flag. The log4j2
+# path is relative to the runfiles root, where KSQL_TEST_DATA puts the file.
 KSQL_TEST_JVM_FLAGS = [
     "-Duser.timezone=UTC",
     "-Xmx1g",
@@ -17,9 +15,7 @@ KSQL_TEST_JVM_FLAGS = [
 
 KSQL_TEST_DATA = ["//ksqldb-test-util:src/main/resources/log4j2.yaml"]
 
-# JUnit platform + engines (JUNIT5_VINTAGE_DEPS) plus the deps every module
-# inherits from the root pom's <dependencies> (log4j2 backend, logredactor,
-# broker-plugins), so test runtime classpaths match Maven's.
+# The JUnit engines, plus what every module inherits from the root pom, so test classpaths match Maven's.
 KSQL_TEST_RUNTIME_DEPS = [
     "@maven//:org_junit_jupiter_junit_jupiter_engine",
     "@maven//:org_junit_platform_junit_platform_launcher",
@@ -34,21 +30,16 @@ KSQL_TEST_RUNTIME_DEPS = [
     "@maven//:io_confluent_broker_plugins",
 ]
 
-# kafka-test-common-runtime (DummyLicenseManagerService) and confluent-licensing-new
-# (the real one, which creates `_confluent-command`) both register a ServiceLoader
-# LicenseManagerService; the first on the classpath wins. Maven's classpath puts
-# the dummy first in every module except engine, execution, rest-model and streams.
+# kafka-test-common-runtime's dummy and confluent-licensing-new's real LicenseManagerService (which creates
+# `_confluent-command`) both register; the first on the classpath wins, and Maven puts the dummy first.
 KSQL_DUMMY_LICENSE_FIRST = ["@maven//:org_apache_kafka_kafka_test_common_runtime"]
 
-# Dependencies every module inherits from the root pom's <dependencies>
-# (compile scope; spotbugs-annotations is `provided`) and from its parent
-# io.confluent:common (common-utils). A Bazel-generated POM
-# has no <parent>, so these are declared on each library directly — that is
-# also what Maven's effective POM for each module contains.
+# What every module inherits from the root pom and from io.confluent:common. Bazel's POMs have no
+# <parent>, so each library declares these itself, as Maven's effective POMs list them.
 KSQL_PARENT_DEPS = [
     "//third_party:spotbugs_annotations-neverlink",
     "@maven//:io_confluent_broker_plugins",
-    "@maven//:io_confluent_common_utils",  # io.confluent:common's own <dependencies>
+    "@maven//:io_confluent_common_utils",
     "@maven//:io_confluent_confluent_log4j2_extensions",
     "@maven//:io_confluent_logredactor",
     "@maven//:org_apache_logging_log4j_log4j_1_2_api",
@@ -67,12 +58,8 @@ def _classes_dir_impl(ctx):
     )
     return [DefaultInfo(files = depset([out]), runfiles = ctx.runfiles(files = [out]))]
 
-# The module's main classes as a DIRECTORY (Maven's target/classes). ksql's
-# test-util ClassFinder (ImmutableTester, *ModelTest, SqlTypesTest, ...) only
-# scans classpath *directories* and skips jars; Bazel's classpath is all jars,
-# so without this those parameterized tests find zero classes and pass
-# vacuously. Tests that need it prepend it via the java stub's
-# --main_advice_classpath (see KSQL_CLASSES_DIR_ARGS).
+# The module's classes as a directory, like Maven's target/classes: test-util's ClassFinder scans only
+# directories, so tests using it would find no classes and pass. Tests add it with classes_dir_test_args.
 classes_dir = rule(
     implementation = _classes_dir_impl,
     attrs = {"lib": attr.label(providers = [JavaInfo])},
@@ -102,13 +89,8 @@ def _module_cwd_files_impl(ctx):
         root_symlinks = root_symlinks,
     ))]
 
-# Surefire runs tests with cwd = the module directory, so ksql tests open
-# files like "src/test/resources/udf-example.jar" or "../ksqldb-engine/...".
-# Bazel's test cwd is the runfiles workspace root (<runfiles>/_main). Adding
-# this target to a test's `data` mirrors the module's files at
-# module-relative paths under _main (so the module dir "is" the cwd), and
-# `root_symlinks` covers "../<sibling-module>/..." paths, which resolve to
-# <runfiles>/<sibling-module>/... . No test source changes needed.
+# Surefire's cwd is the module directory; Bazel's is the runfiles root. This mirrors the module's files
+# there, and `root_symlinks` covers "../<sibling-module>/..." paths, so tests open the same relative paths.
 module_cwd_files = rule(
     implementation = _module_cwd_files_impl,
     attrs = {

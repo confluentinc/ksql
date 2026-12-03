@@ -21,11 +21,8 @@ import org.apache.avro.compiler.specific.SpecificCompiler;
 import org.apache.avro.generic.GenericData;
 
 /**
- * Bazel stand-in for avro-maven-plugin's {@code schema} goal: compiles .avsc
- * files to Java with the same SpecificCompiler settings ksql's pom uses
- * ({@code stringType=String}, everything else at the plugin defaults).
- *
- * <p>Usage: {@code AvroSpecificCompiler <outDir> <schema.avsc>...}
+ * avro-maven-plugin's {@code schema} goal with ksql's setting ({@code stringType=String}).
+ * Usage: {@code AvroSpecificCompiler <outDir> <schema.avsc>...}
  */
 public final class AvroSpecificCompiler {
 

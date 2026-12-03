@@ -1,10 +1,10 @@
+load("@rules_java//java:defs.bzl", "java_library")
 load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS", "classes_dir", "classes_dir_test_args", "module_cwd_files")
-load("//tools-bazel:library_wrappers.bzl", "java_export", "java_library", "jvm_junit_test_classes")
+load("//tools-bazel:library_wrappers.bzl", "java_export", "jvm_junit_test_classes")
 
 java_export(
     name = "ksqldb-functional-tests",
     srcs = glob(["src/main/java/**/*.java"]),
-    # Maven also publishes the test-jar (maven-jar-plugin test-jar goal).
     classifier_artifacts = {"tests": ":ksqldb-functional-tests-tests"},
     maven_coordinates = "io.confluent.ksql:ksqldb-functional-tests:$(maven_version)",
     visibility = ["//visibility:public"],
@@ -48,8 +48,7 @@ java_export(
     ],
 )
 
-# Stand-in for the Maven `tests` test-jar: the whole src/test tree,
-# compiled once and shared by this module's tests and downstream modules.
+# Maven's `tests` jar: the module's test tree, compiled once for its tests and downstream modules.
 java_library(
     name = "ksqldb-functional-tests-tests",
     srcs = glob(["src/test/java/**/*.java"]),
@@ -106,20 +105,15 @@ classes_dir(
     lib = ":ksqldb-functional-tests-lib",
 )
 
-# The QTT/RQTT loaders list test directories via ClassLoader.getResourceAsStream
-# ("query-validation-tests"), which only yields a listing for a directory
-# classpath entry (Maven's target/test-classes), not a jar. Prepend the test
-# lib exploded to a directory named like Maven's (ClassFinder skips
-# "/test-classes/" paths, exactly as under Maven).
+# The QTT/RQTT loaders list test directories with getResourceAsStream, which lists only directories, so
+# the test lib goes on the classpath exploded, named test-classes so ClassFinder skips it as under Maven.
 classes_dir(
     name = "test-classes",
     lib = ":ksqldb-functional-tests-tests",
 )
 
-# Module files at module-relative paths (surefire cwd = module dir): the
-# historical plans / test-runner trees, testing_tool_tests.json, the pom.xml
-# TestCasePlanLoader reads for the version, QueriesToAnonymizeTest.txt, and
-# KsqlTestingToolTest's "../ksqldb-engine/src/test/resources/udf-example-2.jar".
+# Module files at module-relative paths: historical plans, test-runner trees, the pom.xml
+# TestCasePlanLoader reads, and KsqlTestingToolTest's ../ksqldb-engine jar.
 module_cwd_files(
     name = "ksqldb-functional-tests-cwd",
     srcs = glob([
@@ -153,12 +147,8 @@ jvm_junit_test_classes(
     ],
     jvm_flags = KSQL_TEST_JVM_FLAGS,
     per_test_args = {
-        # QTT: thousands of parameterized cases; sharded (JUnit platform test
-        # sharding) and given the `enormous` timeout.
-        # fails-on-darwin-arm64: QTT/plan cases `math - exp` / `math - ln` hit
-        # the same last-ulp Math.exp/log difference as ksqldb-engine ExpTest
-        # (which fails under Maven on darwin-arm64 too); all other ~4,200
-        # cases pass locally. They still run on Linux.
+        # Thousands of parameterized cases, sharded. The `math - exp`/`math - ln` cases hit the
+        # darwin-arm64 last-ulp difference that fails ExpTest under Maven too.
         "src/test/java/io/confluent/ksql/test/QueryTranslationTest.java": {
             "shard_count": 8,
             "size": "enormous",
@@ -169,8 +159,7 @@ jvm_junit_test_classes(
             "size": "enormous",
             "tags": ["fails-on-darwin-arm64"],
         },
-        # RQTT pull-query cases are timing-sensitive on this laptop: batch 0
-        # fails 4/103 under Maven failsafe locally as well (same cases).
+        # Timing-sensitive pull-query cases: batch 0 also fails 4/103 under Maven failsafe on Apple silicon.
         "src/test/java/io/confluent/ksql/test/rest/batches/RestQueryTranslationTestBatch0.java": {"tags": ["fails-on-darwin-arm64"]},
         "src/test/java/io/confluent/ksql/test/rest/batches/RestQueryTranslationTestBatch1.java": {"tags": ["fails-on-darwin-arm64"]},
         "src/test/java/io/confluent/ksql/test/rest/batches/RestQueryTranslationTestBatch2.java": {"tags": ["fails-on-darwin-arm64"]},

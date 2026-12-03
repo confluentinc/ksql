@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Unit test for normalize_jar.sh: envelope differences must collapse to the
-# same digest; a real class-byte difference must produce a different digest.
-# In --structural mode, debug-info-only differences must collapse, while
-# constant values, annotations and MethodParameters must diverge.
+# normalize_jar.sh: envelope and (with --structural) debug-only differences give the same digest;
+# class bytes, constants, annotations and MethodParameters change it.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 NORM="$DIR/normalize_jar.sh"

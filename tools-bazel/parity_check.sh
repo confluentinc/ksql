@@ -1,34 +1,12 @@
 #!/usr/bin/env bash
-# parity_check.sh — local publish-parity harness for one artifact.
-#
-# Compares the Bazel-produced artifact against the Maven-produced one, so a human
-# reviewer has evidence for the Phase-5 / DP-19123 go/no-go. Derived from
-# confluentinc/common's harness (DP-19125), extended for ksql:
-#
-#   - JAR content: normalized sha256 via normalize_jar.sh, STRICT (class bytes
-#     verbatim) by default or --structural (classes compared by javap
-#     disassembly, see normalize_jar.sh for why).
-#   - POM: Maven's POM inherits ~7 deps from ksqldb-parent and Bazel's POM has
-#     no <parent>, so compare against Maven's EFFECTIVE POM (--maven-pom, else
-#     generated with `mvn help:effective-pom`) and check, instead of equality:
-#       (a) no dropped deps: every compile/runtime dependency of the effective
-#           POM is in the Bazel POM (provided/test deps are not transitive to
-#           consumers and are only reported);
-#       (b) same versions and exclusions for deps in both POMs;
-#       (c) no new artifacts: every extra Bazel POM dependency (an edge Bazel
-#           strict-deps made explicit) is already in Maven's resolved
-#           compile/runtime/provided closure for the module at the same
-#           version (--maven-deplist, `mvn dependency:list` output).
-#     A version delta fails unless named with --allow-version-delta G:A (the
-#     single pinned resolver can't match every module's own resolution); allowed
-#     deltas are still reported.
-#   - pom-only artifacts (packaging=pom): POM checks only (no jar).
-# Byte-identical jars are NOT expected (manifest, timestamps, entry order).
-# --check-signatures is a CI-only stub (the session cannot sign).
-#
-# Prints exactly one final line: `RESULT: PASS|FAIL|BASELINE-UNAVAILABLE <coords>`
-# (exit 0 for PASS/BASELINE-UNAVAILABLE, non-zero for FAIL). A CLI usage error
-# exits 2 with NO RESULT line.
+# Compares one artifact's Bazel jar and POM with Maven's.
+#   jar: normalized sha256 (normalize_jar.sh); class bytes verbatim, or javap output with --structural.
+#   POM: Bazel's has no <parent>, so it's checked against Maven's effective POM: no compile or runtime
+#     dependency dropped, versions and exclusions match, and each extra dependency is already in
+#     Maven's resolved closure (--maven-deplist). --allow-version-delta G:A permits a named version
+#     difference, still reported. pom-packaged artifacts get the POM checks only.
+# Prints one final line, RESULT: PASS|FAIL|BASELINE-UNAVAILABLE <coords> (exit 0 unless FAIL); a usage
+# error exits 2 without one. --check-signatures is a stub; only CI can sign.
 #
 # Usage:
 #   parity_check.sh --coordinates io.confluent.ksql:ksqldb-udf:8.5.0-0 \
@@ -64,9 +42,8 @@ VERSION="$(echo "$COORDS" | cut -d: -f3)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 echo "== parity check for $COORDS (${STRUCTURAL:-strict}) =="
 
-# ksql: pin the schema-registry range like the documented baseline and skip
-# gates that don't affect jar contents/POM. A resolver/auth failure is an
-# environment limit (BASELINE-UNAVAILABLE); anything else is a real FAIL.
+# Pin the schema-registry range and skip checks that don't change jars or POMs. A resolver or auth
+# failure is BASELINE-UNAVAILABLE, not FAIL.
 run_mvn() {  # run_mvn <what> <mvn args...>
   local what="$1" log="$WORK/mvn-$1.log"; shift
   mvn -q "$@" -Dio.confluent.schema-registry.version="${SR_VERSION:-8.5.0-348}" \
@@ -99,8 +76,7 @@ if [ -z "$MVN_JAR" ] || [ ! -f "$MVN_JAR" ]; then
     echo "RESULT: BASELINE-UNAVAILABLE $COORDS"; exit 0
   fi
 fi
-# The source pom.xml lacks inherited deps and managed versions/exclusions, so
-# the baseline is always an effective POM.
+# Always an effective POM: the source pom lacks inherited dependencies and managed versions.
 if [ -z "$MVN_POM" ]; then
   echo "-- generating Maven effective POM ($MAVEN_MODULE) --"
   MVN_POM="$WORK/effective-pom.xml"
@@ -109,8 +85,7 @@ fi
 
 # 2) Bazel artifact + generated POM.
 echo "-- building Bazel artifact ($BAZEL_TARGET) --"
-# The common preset's --remote_download_minimal would leave remote-cache hits
-# unmaterialized; the jar and POM are read from disk below.
+# --remote_download_minimal would leave remote-cache hits off disk, and the jar and POM are read below.
 bazel build --remote_download_toplevel "$BAZEL_TARGET" || { echo "RESULT: FAIL $COORDS"; exit 1; }
 NAME="${BAZEL_TARGET##*:}"
 PKG="${BAZEL_TARGET#//}"; PKG="${PKG%%:*}"
@@ -185,9 +160,8 @@ for side, c in (("maven", mc), ("bazel", bc)):
         print("!! %s POM coordinates %s != requested %s" % (side, ":".join(map(str, c)), coords), file=sys.stderr); ok = False
 print("   coordinates: maven=%s bazel=%s" % (":".join(map(str, mc)), ":".join(map(str, bc))))
 mvn_deps = {k for k, v in md.items() if v[0] not in ("test", "provided")}
-# `provided` deps are compile-only and NOT transitive to consumers, so their
-# absence from the published POM does not change what downstream resolves
-# (Bazel models them as neverlink). Reported, not failed.
+# `provided` dependencies aren't transitive, so leaving them out of the POM doesn't change what
+# consumers resolve. Reported, not failed.
 for k in sorted(k for k, v in md.items() if v[0] == "provided" and k not in bd):
     print("   provided-scope dependency not in Bazel POM (compile-only, non-transitive): " + k)
 dropped = sorted(mvn_deps - set(bd))

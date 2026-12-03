@@ -1,5 +1,6 @@
+load("@rules_java//java:defs.bzl", "java_library")
 load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS", "classes_dir", "classes_dir_test_args")
-load("//tools-bazel:library_wrappers.bzl", "java_export", "java_library", "jvm_junit_test_classes")
+load("//tools-bazel:library_wrappers.bzl", "java_export", "jvm_junit_test_classes")
 
 # antlr4-maven-plugin equivalent (visitor=true, listener default true). The
 # plugin derives the package from the grammar's directory under src/main/antlr4.
@@ -20,7 +21,6 @@ genrule(
 java_export(
     name = "ksqldb-parser",
     srcs = glob(["src/main/java/**/*.java"]) + [":sqlbase_antlr"],
-    # Maven also publishes the test-jar (maven-jar-plugin test-jar goal).
     classifier_artifacts = {"tests": ":ksqldb-parser-tests"},
     javacopts = ["-parameters"],
     maven_coordinates = "io.confluent.ksql:ksqldb-parser:$(maven_version)",
@@ -47,8 +47,7 @@ java_export(
     ],
 )
 
-# Stand-in for the Maven `tests` test-jar: the whole src/test tree,
-# compiled once and shared by this module's tests and downstream modules.
+# Maven's `tests` jar: the module's test tree, compiled once for its tests and downstream modules.
 java_library(
     name = "ksqldb-parser-tests",
     srcs = glob(["src/test/java/**/*.java"]),

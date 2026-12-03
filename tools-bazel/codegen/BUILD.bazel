@@ -1,7 +1,6 @@
 load("@rules_java//java:defs.bzl", "java_binary")
 
-# Build-time code generators replacing Maven plugins (same tool versions as the
-# poms: antlr4-maven-plugin ${antlr.version}, avro-maven-plugin ${avro.version}).
+# Replace antlr4-maven-plugin and avro-maven-plugin, at the poms' tool versions.
 java_binary(
     name = "antlr4_tool",
     main_class = "org.antlr.v4.Tool",

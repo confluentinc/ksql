@@ -1,16 +1,15 @@
 module(
     name = "ksql",
     version = "0.0.0",
-)  # module version is NOT the Maven version
+)  # not the Maven version
 
 bazel_dep(name = "rules_java", version = "9.6.1")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.2")
-bazel_dep(name = "contrib_rules_jvm", version = "0.31.1")  # java_junit5_test + java_export
+bazel_dep(name = "contrib_rules_jvm", version = "0.31.1")
 
-# The JUnit 5 runner fails ABORTED tests unless they threw TestAbortedException;
-# testng-engine reports TestNG skips as ABORTED with SkipException. Count ABORTED
-# as skipped, like the JUnit Platform and surefire do (reactive-streams TCK).
+# testng-engine reports TestNG skips (the reactive-streams TCK) as ABORTED, which contrib's JUnit 5
+# runner fails; the patch counts ABORTED as skipped, as surefire does.
 single_version_override(
     module_name = "contrib_rules_jvm",
     patch_strip = 1,
@@ -19,12 +18,10 @@ single_version_override(
 )
 
 bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2")
-bazel_dep(name = "aspect_rules_lint", version = "2.3.0")  # format_multirun / lint (Phase 6)
-bazel_dep(name = "rules_shell", version = "0.6.1")  # sh_test for the parity-harness self-test
+bazel_dep(name = "aspect_rules_lint", version = "2.3.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
 
-# rules_jvm_external: use Confluent's FORK — upstream lacks POM <exclusion> support
-# that CP poms need (DP-14496/97). Commit pinned to the one a live CP repo
-# (ce-kafka) currently builds with.
+# Confluent's fork: upstream rules_jvm_external can't write POM <exclusion>s, which CP poms need.
 bazel_dep(name = "rules_jvm_external", version = "6.10")
 git_override(
     module_name = "rules_jvm_external",
@@ -32,9 +29,7 @@ git_override(
     remote = "https://github.com/confluentinc/rules_jvm_external.git",
 )
 
-# The rules_jvm_external fork transitively pulls rules_android AND rules_scala at
-# versions that break on Bazel 9.x (rules_scala 7.0.0 => "JavaInfo is not
-# defined"). Pin both to working versions even for a pure-Java repo.
+# The fork pulls rules_android and rules_scala versions that break on Bazel 9 ("JavaInfo is not defined").
 single_version_override(
     module_name = "rules_android",
     version = "0.7.1",
@@ -45,9 +40,7 @@ bazel_dep(name = "rules_scala", version = "7.2.2")
 scala_config = use_extension("@rules_scala//scala/extensions:config.bzl", "scala_config")
 use_repo(scala_config, "rules_scala_config")
 
-# confluent_rules (shared macros: java_junit_test_suite, bazelrc presets, oci_sign,
-# pkg_java_library). Not on any registry — pull the GitHub tarball. Snippet pasted
-# verbatim from the 0.0.384 release notes (do not hand-compute the sha).
+# Not on a registry; copied from the 0.0.384 release notes, integrity included.
 bazel_dep(name = "confluent_rules", version = "0.0.384")
 archive_override(
     module_name = "confluent_rules",
@@ -60,6 +53,4 @@ archive_override(
     urls = ["https://api.github.com/repos/confluentinc/confluent-bazel-rules/tarball/0.0.384"],
 )
 
-# Maven deps live in their own file (Phase 2). The include needs the file to
-# EXIST now, or `bazel mod deps` fails — the stub is filled in by Phase 2.
 include("//:maven.MODULE.bazel")

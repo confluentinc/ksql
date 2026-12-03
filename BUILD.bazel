@@ -19,10 +19,14 @@ write_bazelrc_presets(
     ],
 )
 
-# macOS: the generated diff_test's source file isn't staged into the sandbox.
+# manual: the helper is generated, not committed (BAZEL.md); without it the check fails `bazel build //...`.
+# no-sandbox: on macOS the check's source file isn't staged into the sandbox.
 write_bazel_helpers(
     name = "update_bazel_credential_helper",
-    tags = ["no-sandbox"],
+    tags = [
+        "manual",
+        "no-sandbox",
+    ],
 )
 
 # CI-only preset (RBE/cache/BES); CI runs `bazel run //:update_bazelrc_ci`.

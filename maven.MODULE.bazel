@@ -1,8 +1,6 @@
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 
-# Security-reviewed CodeArtifact allowlist. Do NOT add other endpoints — a new
-# dependency-repository endpoint is a security-review finding (Phase 2). The last
-# entry is this repo's own publish target (maven-snapshots) per the Phase-0 audit.
+# Security-reviewed CodeArtifact endpoints; another repository needs a new review. ksql publishes to maven-snapshots.
 REPOSITORIES = [
     "https://confluent-524708692776.d.codeartifact.us-west-2.amazonaws.com/maven/confluent-maven/",
     "https://confluent-519856050701.d.codeartifact.us-west-2.amazonaws.com/maven/maven/",
@@ -10,20 +8,9 @@ REPOSITORIES = [
     "https://confluent-519856050701.d.codeartifact.us-west-2.amazonaws.com/maven/maven-snapshots/",
 ]
 
-# The artifact set is Maven's own resolution on 2026-10-16, flattened: the union
-# of `mvn dependency:list` (compile+runtime+test+provided) over every reactor
-# module, with parent io.confluent:common [8.5.0-0,8.5.1-0) -> 8.5.0-831 and
-# io.confluent.schema-registry.version [8.5.0-0,8.5.1-0) -> 8.5.0-348. kafka is
-# the -ce lineage (ksql sets kafka.version=${ce.kafka.version}), resolved then to
-# 8.5.0-772-0-ce and moved to 8.5.0-1461-0-ce with master's StateDirectory change.
-# Where reactor modules resolved different versions of one artifact, the
-# version most modules use wins (one resolver for the whole repo). With
-# version_conflict_policy = "pinned" these exact versions are what Bazel uses.
-# When a ksql pom changes a version, change the matching entries here (master's
-# vertx 4.5.35, httpcomponents 5.6.4, netty 4.1.141.Final and netty-tcnative
-# 2.0.85.Final are applied).
-# Regenerating from `mvn dependency:list` also moves the three ranges to their
-# newest builds. Then REPIN=1 bazel run @maven//:pin.
+# Maven's own resolution: the union of `mvn dependency:list` over every module, with the ranges at common
+# 8.5.0-831, schema-registry 8.5.0-348 and -ce kafka 8.5.0-1461-0-ce; where modules disagree, the majority
+# version wins. When a ksql pom changes a version, change it here too, then REPIN=1 bazel run @maven//:pin.
 maven.install(
     name = "maven",
     artifacts = [
@@ -551,15 +538,14 @@ maven.install(
         "software.amazon.awssdk:utils:2.54.11",
         "software.amazon.awssdk:utils-lite:2.54.11",
         "software.amazon.eventstream:eventstream:1.0.1",
-        # --- Bazel-only: codegen tools + JUnit platform pieces Maven gets from surefire ---
+        # Bazel-only: codegen tools, and the JUnit platform pieces surefire brings under Maven.
         "org.antlr:antlr4:4.10.1",
         "org.apache.avro:avro-compiler:1.12.2",
         "org.junit.jupiter:junit-jupiter-engine:5.14.4",
         "org.junit.platform:junit-platform-reporting:1.14.4",
         "org.junit.support:testng-engine:1.0.5",  # TestNG on the JUnit Platform (surefire-testng's role)
     ],
-    # Maven's exclusions (root dependencyManagement + FIPS enforcer bans) applied
-    # globally: anything Coursier would add beyond Maven's resolved set.
+    # Maven's exclusions and FIPS enforcer bans, applied globally.
     excluded_artifacts = [
         "com.google.crypto.tink:tink",
         "com.google.crypto.tink:tink-gcpkms",

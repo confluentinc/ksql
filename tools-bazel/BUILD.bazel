@@ -5,10 +5,7 @@ exports_files([
     "stamp.sh",
 ])
 
-# Runs normalize_jar.sh's self-test under `bazel test //...` so the harness's
-# PASS/FAIL logic is covered by CI, not just manual runs. Uses system zip/unzip
-# and sha256sum|shasum (a dev/CI-host tool dependency, like the rest of the
-# harness), so keep it out of the sandbox. The --structural cases compile with
+# Uses the host's zip, unzip and sha256sum/shasum, so no sandbox. The --structural cases need
 # $JAVA_HOME/bin/javac and are skipped without it.
 sh_test(
     name = "normalize_jar_test",

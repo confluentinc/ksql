@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# Workspace-status script for stamped builds. Wire it in .bazelrc with:
-#   build:release --stamp --workspace_status_command=tools-bazel/stamp.sh
-# Copy to tools-bazel/stamp.sh in the target repo and `chmod +x` it.
-#
-# IMPORTANT (CP nano-versioning): the Maven artifact VERSION is NOT derived
-# here. It comes from `--define maven_version=<X.Y.Z-N-N-...>` supplied by
-# .bazelrc.release-version (see Phase 5). Do not reintroduce a git-describe
-# semver here for the maven coordinate — that would break the downstream
-# nano-version contract. The keys below feed image labels / build metadata only.
-#
-# Keys prefixed with STABLE_ bust the Bazel cache when they change; unprefixed
-# keys (e.g. TIMESTAMP) are volatile and do not trigger rebuilds.
+# Workspace status for --config=release: build metadata only. The published version comes from
+# .bazelrc.release-version; a git-describe version here would break CP's nano-versions.
 set -euo pipefail
 
 echo "STABLE_GIT_COMMIT $(git rev-parse HEAD 2>/dev/null || echo unknown)"

@@ -1,27 +1,10 @@
 #!/usr/bin/env bash
-# normalize_jar.sh — emit a content sha256 for one jar, independent of build
-# envelope. Two modes:
-#
-#   normalize_jar.sh <jar>               STRICT: class/resource BYTES verbatim
-#   normalize_jar.sh --structural <jar>  STRUCTURAL: .class files compared by
-#                                        their `javap -v -p` disassembly
-#
-# Envelope normalized away in both modes:
-#   - META-INF/maven/**            dropped (Maven-injected build metadata)
-#   - git.properties               dropped (git-commit-id-plugin; Maven-only)
-#   - MANIFEST.MF volatile lines   stripped, remaining lines sorted
-#   - zip timestamps / entry order irrelevant (we hash extracted file contents)
-#
-# STRUCTURAL exists because Bazel's javac (java_tools, newer than JDK 17) and
-# Maven's JDK 17 javac emit semantically identical but byte-different class
-# files (constant-pool order, synthetic lambda numbering). It compares the
-# verbose disassembly (members, bytecode, constant values, annotations,
-# MethodParameters, signatures, class-file version) with constant-pool indices
-# and lambda$<m>$<n> numbering normalized. Debug-only attributes (constant pool
-# listing, SourceFile, LineNumberTable, LocalVariable[Type]Table) and the class
-# attribute count they inflate are dropped.
-# Resources are still compared byte-for-byte. Needs `javap` (JAVAP, JAVA_HOME
-# or PATH).
+# Prints a content sha256 for one jar, ignoring the build envelope: META-INF/maven/**, git.properties,
+# volatile MANIFEST.MF lines, zip timestamps and entry order.
+#   normalize_jar.sh <jar>               class and resource bytes verbatim
+#   normalize_jar.sh --structural <jar>  classes compared by normalized `javap -v -p`
+# --structural exists because Bazel's newer javac writes byte-different but equivalent classes; it drops
+# constant-pool indices, lambda numbering and debug-only attributes. Needs javap (JAVAP, JAVA_HOME or PATH).
 set -euo pipefail
 MODE=strict
 if [ "${1:-}" = "--structural" ]; then MODE=structural; shift; fi
@@ -57,9 +40,8 @@ if [ "$MODE" = structural ]; then
   if [ -z "$JAVAP" ]; then
     if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/javap" ]; then JAVAP="$JAVA_HOME/bin/javap"; else JAVAP="$(command -v javap)"; fi
   fi
-  # Replace all .class files with ONE normalized disassembly, in sorted path
-  # order (javap prints its arguments' output in order; batched to bound JVM
-  # start-ups). Paths stay in the listing so a moved class still diverges.
+  # One disassembly of all classes in path order, batched to limit JVM start-ups. The paths stay
+  # in the listing, so a moved class still differs.
   ( cd "$WORK" && find . -name '*.class' | LC_ALL=C sort ) > "$WORK.classes"
   if [ -s "$WORK.classes" ]; then
     ( cd "$WORK" && tr '\n' '\0' < "$WORK.classes" | xargs -0 -n 500 "$JAVAP" -v -p ) \

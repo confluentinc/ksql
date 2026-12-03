@@ -59,7 +59,8 @@ if [ "$MODE" = structural ]; then
             match($0, /^ */); skip_ind = RLENGTH; next
           }
           { print }' \
-      | sed -E -e 's/#[0-9]+/#/g' -e 's/^(  interfaces: .*), attributes: [0-9]+$/\1/' -e 's/lambda\$([A-Za-z0-9_]+)\$[0-9]+/lambda$\1$N/g' > "$WORK/classes.javap"
+      | sed -E -e 's/#[0-9]+/#/g' -e 's/^(  interfaces: .*), attributes: [0-9]+$/\1/' -e 's/lambda\$([A-Za-z0-9_]+)\$[0-9]+/lambda$\1$N/g' \
+          -e 's/  +/ /g' > "$WORK/classes.javap"  # javap pads columns by index width
     cp "$WORK.classes" "$WORK/classes.list"
     ( cd "$WORK" && tr '\n' '\0' < "$WORK.classes" | xargs -0 rm -f )
   fi

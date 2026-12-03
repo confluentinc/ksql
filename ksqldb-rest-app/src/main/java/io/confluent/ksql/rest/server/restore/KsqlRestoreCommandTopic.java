@@ -454,11 +454,7 @@ public class KsqlRestoreCommandTopic {
         final KafkaTopicClient topicClient = new KafkaTopicClientImpl(() -> admin);
         topicClient.deleteInternalTopics(topicPrefix);
 
-        new StateDirectory(
-            streamsConfig,
-            Time.SYSTEM,
-            true,
-            legacySharedRuntimeQuery).clean();
+        new StateDirectory(streamsConfig, Time.SYSTEM, true).clean();
         System.out.printf(
             "Cleaned up internal state store and internal topics for query %s%n",
             topicPrefix

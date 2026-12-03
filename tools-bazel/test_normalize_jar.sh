@@ -28,6 +28,17 @@ rm -f "$TMP/b.jar"; ( cd "$TMP/b" && zip -q -X -D -r "$TMP/b.jar" . )
 HB2="$("$NORM" "$TMP/b.jar")"
 [ "$HA" != "$HB2" ] || { echo "FAIL: real class-byte diff was not detected"; exit 1; }
 
+# --structural: javap pads its comment column by constant-pool index width, and two javac versions
+# number the pool differently. A stand-in javap prints the two disassemblies.
+FAKE="$TMP/fake-javap"
+printf '#!/usr/bin/env bash\nfor a; do case "$a" in -*) ;; *) cat "$a" ;; esac; done\n' > "$FAKE"; chmod +x "$FAKE"
+mkdir -p "$TMP/p/com/x" "$TMP/q/com/x"
+printf '         0: ldc           #7                  // String x\n' > "$TMP/p/com/x/C.class"
+printf '         0: ldc           #12                 // String x\n' > "$TMP/q/com/x/C.class"
+( cd "$TMP/p" && zip -q -X -D -r "$TMP/p.jar" . ); ( cd "$TMP/q" && zip -q -X -D -r "$TMP/q.jar" . )
+[ "$(JAVAP="$FAKE" "$NORM" --structural "$TMP/p.jar")" = "$(JAVAP="$FAKE" "$NORM" --structural "$TMP/q.jar")" ] \
+  || { echo "FAIL: --structural: constant-pool index width changed the digest"; exit 1; }
+
 # --structural: compile real classes. Skipped without a working javac.
 JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 if ! "$JAVAC" -version >/dev/null 2>&1; then

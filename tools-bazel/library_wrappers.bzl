@@ -41,7 +41,9 @@ def jvm_junit_test_classes(
         integration_srcs = [],
         per_test_args = {},
         jvm_flags = [],
+        integration_jvm_flags = None,
         data = [],
+        integration_data = [],
         size = "medium",
         tags = [],
         visibility = None,
@@ -50,8 +52,9 @@ def jvm_junit_test_classes(
 
     ksql's test classes reference each other, so the module's test tree compiles once into
     `test_lib` (which also stands in for Maven's `tests` jar) instead of once per class.
-    `integration_srcs` (failsafe's classes) are tagged `integration`; `per_test_args` is keyed
-    by source path; `classpath_first` jars go ahead of `test_lib` on the runtime classpath.
+    `integration_srcs` (failsafe's classes) are tagged `integration` and use `integration_jvm_flags`
+    (default: `jvm_flags`) plus `integration_data`; `per_test_args` is keyed by source path;
+    `classpath_first` jars go ahead of `test_lib` on the runtime classpath.
     """
     simple_counts = {}
     for src in test_srcs:
@@ -65,7 +68,8 @@ def jvm_junit_test_classes(
         is_integration = src in integration_srcs
         if is_integration and "integration" not in t_tags:
             t_tags = t_tags + ["integration"]
-        t_flags = jvm_flags + args.pop("jvm_flags", [])
+        lane_flags = integration_jvm_flags if is_integration and integration_jvm_flags != None else jvm_flags
+        t_flags = lane_flags + args.pop("jvm_flags", [])
 
         # Surefire reruns failed unit tests (rerunFailingTestsCount=3); failsafe doesn't.
         if not is_integration:
@@ -78,7 +82,7 @@ def jvm_junit_test_classes(
 
             # Failsafe runs at most forkCount (3) at once; .bazelrc sizes the `integration` pool to match.
             t_tags = t_tags + ["resources:integration:1"]
-        t_data = data + args.pop("data", [])
+        t_data = data + (integration_data if is_integration else []) + args.pop("data", [])
         fqcn = _fqcn(src, package_root)
         simple = src[src.rfind("/") + 1:-len(".java")]
 

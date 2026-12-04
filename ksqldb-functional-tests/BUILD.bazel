@@ -1,5 +1,5 @@
 load("@rules_java//java:defs.bzl", "java_library")
-load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS", "classes_dir", "classes_dir_test_args", "module_cwd_files")
+load("//tools-bazel:ksql_defs.bzl", "KSQL_DUMMY_LICENSE_FIRST", "KSQL_PARENT_DEPS", "KSQL_TEST_DATA", "KSQL_TEST_JVM_FLAGS", "KSQL_TEST_RUNTIME_DEPS", "classes_dir", "classes_dir_test_args", "ksql_it_jvm_flags", "module_cwd_files")
 load("//tools-bazel:library_wrappers.bzl", "java_export", "jvm_junit_test_classes")
 
 java_export(
@@ -138,6 +138,8 @@ jvm_junit_test_classes(
     args = FUNCTIONAL_TEST_ARGS,
     classpath_first = KSQL_DUMMY_LICENSE_FIRST,
     data = KSQL_TEST_DATA + FUNCTIONAL_TEST_DATA,
+    # Maven's failsafe loads kafka-clients' test log4j2.yaml; kafka-test-common-runtime, first here, ships the same file.
+    integration_jvm_flags = ksql_it_jvm_flags(None),
     # failsafe multi-threaded-testing execution: **/RestQueryTranslationTest*.java
     integration_srcs = [
         "src/test/java/io/confluent/ksql/test/rest/batches/RestQueryTranslationTestBatch0.java",

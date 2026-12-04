@@ -1,0 +1,40 @@
+# try-import: the presets don't exist until `bazel run //:update_bazelrc` writes them.
+try-import %workspace%/.bazel/bazelrc/common.bazelrc
+try-import %workspace%/.bazel/bazelrc/java.bazelrc
+try-import %workspace%/.bazel/bazelrc/ci.bazelrc
+
+common --enable_bzlmod
+common --define maven_version=0.0.0  # .bazelrc.release-version and CI's --define override it
+
+# Maven compiles with <release>17</release> (java.version in the parent).
+build --java_language_version=17
+build --java_runtime_version=remotejdk_17
+build --tool_java_language_version=17
+build --tool_java_runtime_version=remotejdk_17
+
+# Maven never ran Error Prone; Bazel's toolchain does. Warnings only; strict deps still apply.
+build --javacopt=-XepAllErrorsAsWarnings
+
+# fails-on-darwin-arm64 tests fail under Maven on Apple-silicon macOS too. test:macos, not a plain
+# `test` line: the common preset expands test:<os> early, so a later plain filter would override it.
+test:macos --test_tag_filters=-fails-on-darwin-arm64
+
+# Testcontainers ignores Docker CLI contexts, so pass DOCKER_HOST through. With Ryuk off, containers
+# of a test JVM Bazel kills stay up: docker ps -aq --filter label=org.testcontainers=true | xargs docker rm -f
+test --test_env=DOCKER_HOST
+test --test_env=TESTCONTAINERS_RYUK_DISABLED=true
+
+# Integration tests take one unit each: at most 3 at once, like failsafe's forkCount. More starve embedded Kafka.
+test --local_resources=integration=3
+
+# Read-only remote cache; only trusted CI writes to it.
+common --remote_cache=https://bazel-external.dp.confluent.io:443
+common --noremote_upload_local_results
+
+# Stamped builds; the published version comes from .bazelrc.release-version, not stamp.sh.
+build:release -c opt --stamp --workspace_status_command=tools-bazel/stamp.sh
+
+try-import %workspace%/user.bazelrc
+### START SERVICE BOT MANAGED FOOTER ###
+try-import ".bazelrc.release-version"
+### END SERVICE BOT MANAGED FOOTER ###

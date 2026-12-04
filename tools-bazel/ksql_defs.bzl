@@ -2,18 +2,27 @@
 
 load("@rules_java//java/common:java_info.bzl", "JavaInfo")
 
+def _test_jvm_flags(log4j2):
+    return [
+        "-Duser.timezone=UTC",
+        "-Xmx1g",
+        "-Xms1g",
+        "-Djava.awt.headless=true",
+    ] + (["-Dlog4j2.configurationFile=" + log4j2] if log4j2 else []) + [
+        "-Djunit.platform.execution.listeners.deactivate=org.apache.kafka.test.ThreadLeakListener",
+    ]
+
 # The root pom's surefire argLine and system properties, plus the parent's headless flag. The log4j2
 # path is relative to the runfiles root, where KSQL_TEST_DATA puts the file.
-KSQL_TEST_JVM_FLAGS = [
-    "-Duser.timezone=UTC",
-    "-Xmx1g",
-    "-Xms1g",
-    "-Djava.awt.headless=true",
-    "-Dlog4j2.configurationFile=ksqldb-test-util/src/main/resources/log4j2.yaml",
-    "-Djunit.platform.execution.listeners.deactivate=org.apache.kafka.test.ThreadLeakListener",
-]
+KSQL_TEST_JVM_FLAGS = _test_jvm_flags("ksqldb-test-util/src/main/resources/log4j2.yaml")
 
 KSQL_TEST_DATA = ["//ksqldb-test-util:src/main/resources/log4j2.yaml"]
+
+def ksql_it_jvm_flags(log4j2):
+    """Flags for failsafe's classes. Failsafe sets no log4j2 config, so Maven loads the first log4j2.yaml
+    on the module's test classpath. Pass that file's runfiles path (and add it to `integration_data`), or
+    None when the first log4j2.yaml on the Bazel classpath is the same file."""
+    return _test_jvm_flags(log4j2)
 
 # The JUnit engines, plus what every module inherits from the root pom, so test classpaths match Maven's.
 KSQL_TEST_RUNTIME_DEPS = [

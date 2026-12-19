@@ -1,0 +1,3 @@
+# Bazelisk runs the Aspect CLI wrapper below, which then runs the Bazel version in .bazelversion.
+BAZELISK_BASE_URL=https://github.com/aspect-build/aspect-cli-legacy/releases/download
+USE_BAZEL_VERSION=aspect/2026.2.2

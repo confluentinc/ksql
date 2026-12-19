@@ -1,0 +1,8 @@
+load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
+
+# Starlark only: ksql's Maven build runs no Java formatter, and adding one would rewrite ~3,000 files.
+format_multirun(
+    name = "format",
+    starlark = "@buildifier_prebuilt//:buildifier",
+    visibility = ["//visibility:public"],
+)

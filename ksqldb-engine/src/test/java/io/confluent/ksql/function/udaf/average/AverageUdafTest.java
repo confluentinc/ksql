@@ -16,6 +16,7 @@
 package io.confluent.ksql.function.udaf.average;
 
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 import io.confluent.ksql.function.udaf.TableUdaf;
@@ -93,11 +94,45 @@ public class AverageUdafTest {
 
   @Test
   public void shouldAverageEmpty() {
-    final TableUdaf<Integer, Struct, Double> udaf = AverageUdaf.averageInt();
-    final Struct agg = udaf.initialize();
-    final double avg = udaf.map(agg);
+    assertEmptyAverage(AverageUdaf.averageInt());
+    assertEmptyAverage(AverageUdaf.averageLong());
+    assertEmptyAverage(AverageUdaf.averageDouble());
+  }
 
-    assertThat(0.0, equalTo(avg));
+  private static <T> void assertEmptyAverage(final TableUdaf<T, Struct, Double> udaf) {
+    assertThat(udaf.map(udaf.initialize()), nullValue());
+  }
+
+  @Test
+  public void shouldHandleEmptyTransitionsForAllTypes() {
+    assertEmptyTransitions(AverageUdaf.averageInt(), 2);
+    assertEmptyTransitions(AverageUdaf.averageLong(), 2L);
+    assertEmptyTransitions(AverageUdaf.averageDouble(), 2.0);
+  }
+
+  private static <T> void assertEmptyTransitions(
+      final TableUdaf<T, Struct, Double> udaf, final T value) {
+    final Struct empty = udaf.initialize();
+    assertThat(udaf.map(udaf.aggregate(null, udaf.aggregate(null, empty))), nullValue());
+    assertThat(udaf.map(udaf.merge(empty, empty)), nullValue());
+    final Struct populated = udaf.aggregate(value, empty);
+    final Struct removed = udaf.undo(value, populated);
+    assertThat(removed, equalTo(empty));
+    assertThat(udaf.map(removed), nullValue());
+    assertThat(udaf.map(udaf.merge(empty, populated)), equalTo(2.0));
+    assertThat(udaf.map(udaf.merge(populated, empty)), equalTo(2.0));
+  }
+
+  @Test
+  public void shouldPreserveZeroAverageForAllTypes() {
+    assertZeroAverage(AverageUdaf.averageInt(), 0);
+    assertZeroAverage(AverageUdaf.averageLong(), 0L);
+    assertZeroAverage(AverageUdaf.averageDouble(), 0.0);
+  }
+
+  private static <T> void assertZeroAverage(
+      final TableUdaf<T, Struct, Double> udaf, final T zero) {
+    assertThat(udaf.map(udaf.aggregate(zero, udaf.initialize())), equalTo(0.0));
   }
 
   @Test

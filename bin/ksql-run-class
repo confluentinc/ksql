@@ -209,8 +209,9 @@ if [ -z "$KSQL_JVM_PERFORMANCE_OPTS" ]; then
   fi
 fi
 
-# OpenJ9 writes core, heap, javacore and snap dumps on OutOfMemoryError; HotSpot writes none.
-# Placed first on the java command line, so the script's *_OPTS variables override it.
+# By default OpenJ9 writes core, heap, javacore and snap dumps on OutOfMemoryError; this flag
+# turns all four off, as on HotSpot. Placed first on the java command line, so the script's
+# *_OPTS variables override it.
 OPENJ9_DEFAULT_OPTS=""
 if [ "$JAVA_VM_OPENJ9" = "true" ]; then
   OPENJ9_DEFAULT_OPTS="-XX:-HeapDumpOnOutOfMemoryError"

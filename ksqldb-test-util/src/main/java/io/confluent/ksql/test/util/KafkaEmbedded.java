@@ -96,8 +96,9 @@ class KafkaEmbedded {
       // cluster.nonFatalFaultHandler().setIgnore(true);
 
       cluster.format();
+      // Since KAFKA-21622, startup() waits for ready brokers and waitForReadyBrokers() is private.
+      // EmbeddedSingleNodeKafkaCluster#start() also waits for the broker before returning.
       cluster.startup();
-      cluster.waitForReadyBrokers();
     } catch (final Exception e) {
       throw new KafkaException("Failed to create test Kafka cluster", e);
     }

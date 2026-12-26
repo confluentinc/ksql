@@ -1,0 +1,2 @@
+# Local value of $(maven_version); CI's ci-update-version rewrites it from the root pom's version.
+common --define maven_version=8.5.0-0

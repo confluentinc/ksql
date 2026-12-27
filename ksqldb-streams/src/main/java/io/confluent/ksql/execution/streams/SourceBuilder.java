@@ -31,7 +31,6 @@ import io.confluent.ksql.execution.plan.SourceStep;
 import io.confluent.ksql.execution.plan.TableSource;
 import io.confluent.ksql.execution.runtime.MaterializedFactory;
 import io.confluent.ksql.execution.runtime.RuntimeBuildContext;
-import io.confluent.ksql.name.ColumnName;
 import io.confluent.ksql.schema.ksql.Column;
 import io.confluent.ksql.schema.ksql.LogicalSchema;
 import io.confluent.ksql.schema.ksql.PhysicalSchema;
@@ -40,7 +39,6 @@ import io.confluent.ksql.serde.connect.ConnectProperties;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import org.apache.kafka.common.serialization.Serde;
 import org.apache.kafka.common.utils.Bytes;
@@ -254,6 +252,7 @@ final class SourceBuilder extends SourceBuilderBase {
     private final Function<K, Collection<?>> keyGenerator;
     private final int pseudoColumnVersion;
     private final int pseudoColumnsToAdd;
+    private final int totalPseudoColumns;
     private final List<Column> headerColumns;
 
     AddRemainingPseudoAndKeyCols(
@@ -267,6 +266,7 @@ final class SourceBuilder extends SourceBuilderBase {
           .stream()
           .filter(col -> !SystemColumns.mustBeMaterializedForTableJoins(col))
           .count();
+      this.totalPseudoColumns = SystemColumns.pseudoColumnNames(pseudoColumnVersion).size();
       this.headerColumns = headerColumns;
     }
 
@@ -298,8 +298,6 @@ final class SourceBuilder extends SourceBuilderBase {
           }
 
           //calculate number of user columns, pseudo columns, and columns to shift for next steps
-          final Set<ColumnName> columnNames = SystemColumns.pseudoColumnNames(pseudoColumnVersion);
-          final int totalPseudoColumns = columnNames.size();
           final int pseudoColumnsToShift = totalPseudoColumns - pseudoColumnsToAdd;
           final int numUserColumns = row.size() - totalPseudoColumns;
 

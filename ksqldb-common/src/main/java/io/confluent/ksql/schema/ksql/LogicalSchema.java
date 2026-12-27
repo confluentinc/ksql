@@ -33,6 +33,7 @@ import static io.confluent.ksql.schema.ksql.SystemColumns.WINDOWEND_NAME;
 import static io.confluent.ksql.schema.ksql.SystemColumns.WINDOWSTART_NAME;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.errorprone.annotations.Immutable;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.confluent.ksql.name.ColumnName;
@@ -44,7 +45,6 @@ import io.confluent.ksql.util.DuplicateColumnException;
 import io.confluent.ksql.util.KsqlException;
 import io.confluent.ksql.util.Pair;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -62,6 +62,8 @@ import java.util.stream.Collectors;
 public final class LogicalSchema {
 
   private final ImmutableList<Column> columns;
+  // Derived from columns, computed once as key(), value() and headers() are called per row.
+  private final ImmutableMap<Namespace, ImmutableList<Column>> byNamespace;
 
   public static Builder builder() {
     return new Builder(ImmutableList.of());
@@ -69,6 +71,7 @@ public final class LogicalSchema {
 
   private LogicalSchema(final ImmutableList<Column> columns) {
     this.columns = Objects.requireNonNull(columns, "columns");
+    this.byNamespace = groupByNamespace(columns);
   }
 
   public Builder asBuilder() {
@@ -79,24 +82,21 @@ public final class LogicalSchema {
    * @return the schema of the key.
    */
   public List<Column> key() {
-    return byNamespace()
-        .get(Namespace.KEY);
+    return byNamespace.get(Namespace.KEY);
   }
 
   /**
    * @return the schema of the value.
    */
   public List<Column> value() {
-    return byNamespace()
-        .get(VALUE);
+    return byNamespace.get(VALUE);
   }
 
   /**
    * @return the headers in the schema.
    */
   public List<Column> headers() {
-    return byNamespace()
-        .get(HEADERS);
+    return byNamespace.get(HEADERS);
   }
 
   /**
@@ -319,13 +319,19 @@ public final class LogicalSchema {
         .min(Comparator.comparingInt(c -> c.namespace().ordinal()));
   }
 
-  private Map<Namespace, List<Column>> byNamespace() {
-    final Map<Namespace, List<Column>> byNamespace = columns.stream()
-        .collect(Collectors.groupingBy(Column::namespace));
+  private static ImmutableMap<Namespace, ImmutableList<Column>> groupByNamespace(
+      final List<Column> columns
+  ) {
+    final ImmutableMap.Builder<Namespace, ImmutableList<Column>> builder = ImmutableMap.builder();
+    for (final Namespace ns : Namespace.values()) {
+      builder.put(ns, columns.stream()
+          .filter(c -> c.namespace() == ns)
+          .collect(ImmutableList.toImmutableList()));
+    }
+    return builder.build();
+  }
 
-    Arrays.stream(Namespace.values())
-        .forEach(ns -> byNamespace.putIfAbsent(ns, ImmutableList.of()));
-
+  private Map<Namespace, ImmutableList<Column>> byNamespace() {
     return byNamespace;
   }
 
@@ -340,7 +346,7 @@ public final class LogicalSchema {
       final int pseudoColumnVersion,
       final boolean forPullOrScalablePushQuery
   ) {
-    final Map<Namespace, List<Column>> byNamespace = byNamespace();
+    final Map<Namespace, ImmutableList<Column>> byNamespace = byNamespace();
 
     final List<Column> key = byNamespace.get(Namespace.KEY);
     final List<Column> headers = byNamespace.get(HEADERS);
@@ -408,7 +414,7 @@ public final class LogicalSchema {
    */
   private LogicalSchema rebuildWithoutPseudoAndKeyColsInValue(final int pseudoColumnVersion) {
     final ImmutableList.Builder<Column> builder = ImmutableList.builder();
-    final Map<Namespace, List<Column>> byNamespace = byNamespace();
+    final Map<Namespace, ImmutableList<Column>> byNamespace = byNamespace();
 
     final List<Column> keyColumns = keyColumns(byNamespace);
     final List<Column> headerColumns = byNamespace.get(HEADERS);
@@ -430,7 +436,7 @@ public final class LogicalSchema {
    * @return the LogicalSchema created, with the corresponding pseudocolumns
    */
   private LogicalSchema rebuildWithPseudoColumnsToMaterialize(final int pseudoColumnVersion) {
-    final Map<Namespace, List<Column>> byNamespace = byNamespace();
+    final Map<Namespace, ImmutableList<Column>> byNamespace = byNamespace();
 
     final ImmutableList.Builder<Column> builder = ImmutableList.builder();
 
@@ -469,7 +475,7 @@ public final class LogicalSchema {
    * @return an immutable list containing the non pseudo and key columns in this LogicalSchema
    * */
   private List<Column> nonPseudoHeaderAndKeyColsAsValueCols(
-      final Map<Namespace, List<Column>> byNamespace,
+      final Map<Namespace, ImmutableList<Column>> byNamespace,
       final int pseudoColumnVersion
   ) {
     final ImmutableList.Builder<Column> builder = ImmutableList.builder();
@@ -503,7 +509,7 @@ public final class LogicalSchema {
    * @return an immutable list containing the key columns of this query
    */
   private List<Column> keyColumns(
-      final Map<Namespace, List<Column>> byNamespace) {
+      final Map<Namespace, ImmutableList<Column>> byNamespace) {
     final ImmutableList.Builder<Column> builder = ImmutableList.builder();
     final List<Column> key = byNamespace.get(Namespace.KEY);
 

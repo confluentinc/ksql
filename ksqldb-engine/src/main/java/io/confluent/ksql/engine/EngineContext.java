@@ -188,9 +188,15 @@ final class EngineContext {
       final ParsedStatement stmt,
       final Map<String, String> variablesMap
   ) {
-    return (!variablesMap.isEmpty())
-        ? parse(VariableSubstitutor.substitute(stmt, variablesMap)).get(0)
-        : stmt ;
+    if (variablesMap.isEmpty()) {
+      return stmt;
+    }
+
+    final String substituted = VariableSubstitutor.substitute(stmt, variablesMap);
+    // Nothing was substituted, so the parse tree is unchanged: avoid re-parsing.
+    return substituted.equals(stmt.getUnMaskedStatementText())
+        ? stmt
+        : parse(substituted).get(0);
   }
 
   synchronized PreparedStatement<?> prepare(final ParsedStatement stmt,
@@ -198,8 +204,9 @@ final class EngineContext {
     try {
       final PreparedStatement<?> preparedStatement =
           parser.prepare(substituteVariables(stmt, variablesMap), metaStore);
-      return PreparedStatement.of(
-          preparedStatement.getUnMaskedStatementText(),
+      // The sanitized statement has the same text, so share the masked text:
+      return PreparedStatement.withMaskOf(
+          preparedStatement,
           AstSanitizer.sanitize(
               preparedStatement.getStatement(),
               metaStore,

@@ -69,9 +69,11 @@ import org.apache.kafka.common.acl.AclBinding;
 import org.apache.kafka.common.acl.AclBindingFilter;
 import org.apache.kafka.common.acl.AclOperation;
 import org.apache.kafka.common.acl.AclPermissionType;
+import org.apache.kafka.common.config.SaslConfigs;
 import org.apache.kafka.common.config.SslConfigs;
 import org.apache.kafka.common.errors.InvalidReplicationFactorException;
 import org.apache.kafka.common.header.Header;
+import org.apache.kafka.common.network.ListenerName;
 import org.apache.kafka.common.resource.PatternType;
 import org.apache.kafka.common.resource.ResourcePattern;
 import org.apache.kafka.common.resource.ResourceType;
@@ -679,15 +681,18 @@ public final class EmbeddedSingleNodeKafkaCluster extends ExternalResource {
   }
 
   private static String createJaasConfigContent() {
-    final String prefix = JAAS_KAFKA_PROPS_NAME + " {\n  "
-                          + PlainLoginModule.class.getName() + " required\n"
+    return JAAS_KAFKA_PROPS_NAME + " {\n  " + plainLoginModuleConfig() + "\n};\n";
+  }
+
+  private static String plainLoginModuleConfig() {
+    final String prefix = PlainLoginModule.class.getName() + " required\n"
         + "  username=\"" + INTER_BROKER_USER.username + "\"\n"
         + "  password=\"" + INTER_BROKER_USER.password + "\"\n"
         + "  user_broker=\"" + INTER_BROKER_USER.password + "\"\n";
 
     return ALL_VALID_USERS.stream()
         .map(creds -> "  user_" + creds.username + "=\"" + creds.password + "\"")
-        .collect(Collectors.joining("\n", prefix, ";\n};\n"));
+        .collect(Collectors.joining("\n", prefix, ";"));
   }
 
   private void installJaasConfig() {
@@ -737,6 +742,7 @@ public final class EmbeddedSingleNodeKafkaCluster extends ExternalResource {
     private final StringBuilder additionalJaasConfig = new StringBuilder();
     private final Map<AclKey, Set<AclOperation>> acls = new HashMap<>();
     private static final String ALLOW_EVERYONE_IF_NO_ACL_PROP  = "allow.everyone.if.no.acl.found";
+    private static final String SASL_SSL_LISTENER = "EXTERNAL";
 
     Builder() {
       brokerConfig.put(LISTENERS_PROP, "PLAINTEXT://:0");
@@ -761,7 +767,12 @@ public final class EmbeddedSingleNodeKafkaCluster extends ExternalResource {
       brokerConfig.put(SASL_MECHANISM_INTER_BROKER_PROTOCOL_CONFIG, "PLAIN");
       brokerConfig.putAll(SERVER_KEY_STORE.keyStoreProps());
       brokerConfig.put(SslConfigs.SSL_ENDPOINT_IDENTIFICATION_ALGORITHM_CONFIG, "");
-      brokerConfig.put("listener.security.protocol.map", "CONTROLLER:PLAINTEXT,EXTERNAL:SASL_SSL");
+      brokerConfig.put("listener.security.protocol.map",
+          "CONTROLLER:PLAINTEXT," + SASL_SSL_LISTENER + ":SASL_SSL");
+      // KafkaClusterTestKit sets this key to its default PLAIN users when it is absent, and a
+      // listener-scoped JAAS config takes precedence over the JVM-wide JAAS file.
+      brokerConfig.put(ListenerName.normalised(SASL_SSL_LISTENER).saslMechanismConfigPrefix("PLAIN")
+          + SaslConfigs.SASL_JAAS_CONFIG, plainLoginModuleConfig());
 
       clientConfig.putAll(SecureKafkaHelper.getSecureCredentialsConfig(VALID_USER1));
       clientConfig.putAll(ClientTrustStore.trustStoreProps());

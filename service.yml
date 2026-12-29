@@ -6,6 +6,7 @@ codeowners:
 semaphore:
   enable: true
   pipeline_type: cp
+  machine_type: s1-prod-ubuntu24-04-amd64-3
   nano_version: true
   pr_ci_gating:
     enable: true

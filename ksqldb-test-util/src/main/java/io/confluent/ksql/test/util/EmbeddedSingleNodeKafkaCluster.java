@@ -679,15 +679,18 @@ public final class EmbeddedSingleNodeKafkaCluster extends ExternalResource {
   }
 
   private static String createJaasConfigContent() {
-    final String prefix = JAAS_KAFKA_PROPS_NAME + " {\n  "
-                          + PlainLoginModule.class.getName() + " required\n"
+    return JAAS_KAFKA_PROPS_NAME + " {\n  " + plainLoginModuleConfig() + "\n};\n";
+  }
+
+  private static String plainLoginModuleConfig() {
+    final String prefix = PlainLoginModule.class.getName() + " required\n"
         + "  username=\"" + INTER_BROKER_USER.username + "\"\n"
         + "  password=\"" + INTER_BROKER_USER.password + "\"\n"
         + "  user_broker=\"" + INTER_BROKER_USER.password + "\"\n";
 
     return ALL_VALID_USERS.stream()
         .map(creds -> "  user_" + creds.username + "=\"" + creds.password + "\"")
-        .collect(Collectors.joining("\n", prefix, ";\n};\n"));
+        .collect(Collectors.joining("\n", prefix, ";"));
   }
 
   private void installJaasConfig() {
@@ -762,6 +765,9 @@ public final class EmbeddedSingleNodeKafkaCluster extends ExternalResource {
       brokerConfig.putAll(SERVER_KEY_STORE.keyStoreProps());
       brokerConfig.put(SslConfigs.SSL_ENDPOINT_IDENTIFICATION_ALGORITHM_CONFIG, "");
       brokerConfig.put("listener.security.protocol.map", "CONTROLLER:PLAINTEXT,EXTERNAL:SASL_SSL");
+      // KafkaClusterTestKit sets this key to its own users when it is absent, and a
+      // listener-scoped JAAS config takes precedence over the JVM-wide JAAS file.
+      brokerConfig.put("listener.name.external.plain.sasl.jaas.config", plainLoginModuleConfig());
 
       clientConfig.putAll(SecureKafkaHelper.getSecureCredentialsConfig(VALID_USER1));
       clientConfig.putAll(ClientTrustStore.trustStoreProps());

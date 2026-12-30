@@ -1,0 +1,20 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+
+# Replace antlr4-maven-plugin and avro-maven-plugin, at the poms' tool versions.
+java_binary(
+    name = "antlr4_tool",
+    main_class = "org.antlr.v4.Tool",
+    visibility = ["//visibility:public"],
+    runtime_deps = ["@maven//:org_antlr_antlr4"],
+)
+
+java_binary(
+    name = "avro_compiler",
+    srcs = ["AvroSpecificCompiler.java"],
+    main_class = "tools.bazel.codegen.AvroSpecificCompiler",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@maven//:org_apache_avro_avro",
+        "@maven//:org_apache_avro_avro_compiler",
+    ],
+)

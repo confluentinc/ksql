@@ -1,0 +1,42 @@
+load("@rules_java//java:defs.bzl", "java_library", "java_plugin")
+
+# Maven `provided` dependencies: compile-only. Tests use the @maven target, since Maven puts provided
+# dependencies on the test classpath.
+[
+    java_library(
+        name = name + "-neverlink",
+        neverlink = True,
+        tags = ["maven:compile-only"],
+        visibility = ["//visibility:public"],
+        exports = [label],
+    )
+    for name, label in [
+        ("bctls_fips", "@maven//:org_bouncycastle_bctls_fips"),
+        ("netty_tcnative_boringssl_static", "@maven//:io_netty_netty_tcnative_boringssl_static"),
+        ("spotbugs_annotations", "@maven//:com_github_spotbugs_spotbugs_annotations"),
+    ]
+]
+
+# javac auto-discovers these processors on Maven's classpath, but Bazel runs only wired ones. Modules
+# with log4j2 @Plugin classes need them for Log4j2Plugins.dat and reflect-config.json.
+java_plugin(
+    name = "log4j_plugin_processor",
+    processor_class = "org.apache.logging.log4j.core.config.plugins.processor.PluginProcessor",
+    visibility = ["//visibility:public"],
+    deps = ["@maven//:org_apache_logging_log4j_log4j_core"],
+)
+
+java_plugin(
+    name = "log4j_graalvm_processor",
+    processor_class = "org.apache.logging.log4j.core.config.plugins.processor.GraalVmProcessor",
+    visibility = ["//visibility:public"],
+    deps = ["@maven//:org_apache_logging_log4j_log4j_core"],
+)
+
+# JMH benchmark generator (ksqldb-benchmark, jmh-generator-annprocess).
+java_plugin(
+    name = "jmh_processor",
+    processor_class = "org.openjdk.jmh.generators.BenchmarkProcessor",
+    visibility = ["//visibility:public"],
+    deps = ["@maven//:org_openjdk_jmh_jmh_generator_annprocess"],
+)

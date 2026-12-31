@@ -28,8 +28,7 @@ import io.confluent.ksql.schema.ksql.types.SqlType;
 import io.confluent.ksql.schema.ksql.types.SqlTypes;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.function.IntFunction;
 
 public final class SystemColumns {
 
@@ -93,7 +92,32 @@ public final class SystemColumns {
       )
   );
 
+  // Indexed by pseudo column version. Precomputed as these are looked up per record.
+  private static final List<Set<ColumnName>> PSEUDO_COLUMN_NAMES_BY_VERSION =
+      buildByVersion(version -> pseudoColumns
+          .stream()
+          .filter(col -> col.version <= version)
+          .map(col -> col.name)
+          .collect(ImmutableSet.toImmutableSet()));
+
+  private static final List<Set<ColumnName>> SYSTEM_COLUMN_NAMES_BY_VERSION =
+      buildByVersion(version -> ImmutableSet.<ColumnName>builder()
+          .addAll(WINDOW_BOUNDS_COLUMN_NAMES)
+          .addAll(PSEUDO_COLUMN_NAMES_BY_VERSION.get(version))
+          .build());
+
   private SystemColumns() {
+  }
+
+  private static List<Set<ColumnName>> buildByVersion(
+      final IntFunction<Set<ColumnName>> factory
+  ) {
+    final ImmutableList.Builder<Set<ColumnName>> builder = ImmutableList.builder();
+    for (int v = LEGACY_PSEUDOCOLUMN_VERSION_NUMBER; v <= CURRENT_PSEUDOCOLUMN_VERSION_NUMBER;
+        v++) {
+      builder.add(factory.apply(v));
+    }
+    return builder.build();
   }
 
   public static boolean isWindowBound(final ColumnName columnName) {
@@ -109,23 +133,23 @@ public final class SystemColumns {
   }
 
   public static boolean isPseudoColumn(final ColumnName columnName) {
-    return pseudoColumns.stream()
-        .anyMatch(col -> col.name.equals(columnName));
+    return PSEUDO_COLUMN_NAMES_BY_VERSION.get(CURRENT_PSEUDOCOLUMN_VERSION_NUMBER)
+        .contains(columnName);
   }
 
   public static Set<ColumnName> pseudoColumnNames() {
     return pseudoColumnNames(CURRENT_PSEUDOCOLUMN_VERSION_NUMBER);
   }
 
+  @SuppressFBWarnings(
+      value = "MS_EXPOSE_REP",
+      justification = "returned sets are ImmutableSet"
+  )
   public static Set<ColumnName> pseudoColumnNames(final int pseudoColumnVersion) {
 
     validatePseudoColumnVersion(pseudoColumnVersion);
 
-    return pseudoColumns
-        .stream()
-        .filter(col -> col.version <= pseudoColumnVersion)
-        .map(col -> col.name)
-        .collect(Collectors.toSet());
+    return PSEUDO_COLUMN_NAMES_BY_VERSION.get(pseudoColumnVersion);
   }
 
   public static boolean isSystemColumn(final ColumnName columnName) {
@@ -140,11 +164,14 @@ public final class SystemColumns {
     return systemColumnNames(CURRENT_PSEUDOCOLUMN_VERSION_NUMBER);
   }
 
+  @SuppressFBWarnings(
+      value = "MS_EXPOSE_REP",
+      justification = "returned sets are ImmutableSet"
+  )
   public static Set<ColumnName> systemColumnNames(final int pseudoColumnVersion) {
-    return Stream.concat(
-        WINDOW_BOUNDS_COLUMN_NAMES.stream(),
-        pseudoColumnNames(pseudoColumnVersion).stream()
-    ).collect(Collectors.toSet());
+    validatePseudoColumnVersion(pseudoColumnVersion);
+
+    return SYSTEM_COLUMN_NAMES_BY_VERSION.get(pseudoColumnVersion);
   }
 
   /**

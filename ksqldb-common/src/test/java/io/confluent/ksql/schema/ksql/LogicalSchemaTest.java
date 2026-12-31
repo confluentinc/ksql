@@ -1144,4 +1144,60 @@ public class LogicalSchemaTest {
     // Then:
     assertThat(schema.compatibleSchema(otherSchema), is(true));
   }
+
+  @Test
+  public void shouldReturnKeyValueAndHeaderViewsByNamespace() {
+    // When/Then:
+    assertThat(SOME_SCHEMA.key(), contains(keyColumn(K0, BIGINT)));
+    assertThat(SOME_SCHEMA.value(), contains(valueColumn(F0, STRING), valueColumn(F1, BIGINT)));
+    assertThat(SOME_SCHEMA.headers(), contains(headersColumn(H0, HEADERS_TYPE, Optional.empty())));
+  }
+
+  @Test
+  public void shouldReturnEmptyViewsForEmptySchema() {
+    // Given:
+    final LogicalSchema schema = LogicalSchema.builder().build();
+
+    // Then:
+    assertThat(schema.key().isEmpty(), is(true));
+    assertThat(schema.value().isEmpty(), is(true));
+    assertThat(schema.headers().isEmpty(), is(true));
+  }
+
+  @Test
+  public void shouldReturnSameViewInstanceOnRepeatedCalls() {
+    // Views are read per row, so they must not be recomputed on each call.
+    assertThat(SOME_SCHEMA.key() == SOME_SCHEMA.key(), is(true));
+    assertThat(SOME_SCHEMA.value() == SOME_SCHEMA.value(), is(true));
+    assertThat(SOME_SCHEMA.headers() == SOME_SCHEMA.headers(), is(true));
+  }
+
+  @Test(expected = UnsupportedOperationException.class)
+  public void shouldReturnImmutableKeyView() {
+    SOME_SCHEMA.key().clear();
+  }
+
+  @Test(expected = UnsupportedOperationException.class)
+  public void shouldReturnImmutableValueView() {
+    SOME_SCHEMA.value().clear();
+  }
+
+  @Test(expected = UnsupportedOperationException.class)
+  public void shouldReturnImmutableHeadersView() {
+    SOME_SCHEMA.headers().clear();
+  }
+
+  @Test
+  public void shouldKeepViewsIndependentForDerivedSchemas() {
+    // When:
+    final LogicalSchema derived = SOME_SCHEMA.asBuilder()
+        .valueColumn(V0, STRING)
+        .build();
+
+    // Then:
+    assertThat(SOME_SCHEMA.value(), contains(valueColumn(F0, STRING), valueColumn(F1, BIGINT)));
+    assertThat(derived.value(), contains(
+        valueColumn(F0, STRING), valueColumn(F1, BIGINT), valueColumn(V0, STRING)));
+    assertThat(derived.key(), is(SOME_SCHEMA.key()));
+  }
 }

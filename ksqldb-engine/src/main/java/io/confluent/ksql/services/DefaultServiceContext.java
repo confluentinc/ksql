@@ -96,7 +96,10 @@ public class DefaultServiceContext implements ServiceContext {
   ) {
     requireNonNull(adminClientSupplier, "adminClientSupplier");
     this.adminClientSupplier = new MemoizedSupplier<>(adminClientSupplier);
-    this.topicAdminClientSupplier = new MemoizedSupplier<>(topicAdminClientSupplier);
+    // If the same supplier is used for both, share one Admin client rather than creating two.
+    this.topicAdminClientSupplier = topicAdminClientSupplier == adminClientSupplier
+        ? this.adminClientSupplier
+        : new MemoizedSupplier<>(topicAdminClientSupplier);
 
     this.srClientFactorySupplier = requireNonNull(srClientSupplier, "srClientSupplier");
 
@@ -163,7 +166,8 @@ public class DefaultServiceContext implements ServiceContext {
     if (adminClientSupplier.isInitialized()) {
       adminClientSupplier.get().close();
     }
-    if (topicAdminClientSupplier.isInitialized()) {
+    if (topicAdminClientSupplier != adminClientSupplier
+        && topicAdminClientSupplier.isInitialized()) {
       topicAdminClientSupplier.get().close();
     }
     if (ksqlClientSupplier.isInitialized()) {

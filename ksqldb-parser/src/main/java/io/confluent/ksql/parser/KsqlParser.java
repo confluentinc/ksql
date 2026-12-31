@@ -20,7 +20,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.confluent.ksql.metastore.TypeRegistry;
 import io.confluent.ksql.parser.SqlBaseParser.SingleStatementContext;
 import io.confluent.ksql.parser.tree.Statement;
-import io.confluent.ksql.util.QueryMask;
+import io.confluent.ksql.testing.EffectivelyImmutable;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,12 +49,12 @@ public interface KsqlParser {
   final class ParsedStatement {
     private final String statementText;
     private final SingleStatementContext statement;
-    private final String maskedStatementText;
+    private final LazyMaskedText maskedStatementText;
 
     private ParsedStatement(final String statementText, final SingleStatementContext statement) {
       this.statementText = Objects.requireNonNull(statementText, "statementText");
       this.statement = Objects.requireNonNull(statement, "statement");
-      maskedStatementText = QueryMask.getMaskedStatement(statementText);
+      this.maskedStatementText = LazyMaskedText.of(statementText);
     }
 
     public static ParsedStatement of(
@@ -71,7 +71,7 @@ public interface KsqlParser {
      * @return Masked statement text
      */
     public String getMaskedStatementText() {
-      return maskedStatementText;
+      return maskedStatementText.get();
     }
 
     /**
@@ -90,7 +90,7 @@ public interface KsqlParser {
 
     @Override
     public String toString() {
-      return maskedStatementText;
+      return maskedStatementText.get();
     }
   }
 
@@ -99,19 +99,59 @@ public interface KsqlParser {
 
     private final String statementText;
     private final T statement;
-    private final String maskedStatementText;
+    // Lazily computed, but a pure function of statementText: see LazyMaskedText.
+    @EffectivelyImmutable
+    private final LazyMaskedText maskedStatementText;
 
-    private PreparedStatement(final String statementText, final T statement) {
+    private PreparedStatement(
+        final String statementText,
+        final T statement,
+        final LazyMaskedText maskedStatementText
+    ) {
       this.statementText = Objects.requireNonNull(statementText, "statementText");
       this.statement = Objects.requireNonNull(statement, "statement");
-      maskedStatementText = QueryMask.getMaskedStatement(statementText);
+      this.maskedStatementText = Objects.requireNonNull(maskedStatementText, "masked");
     }
 
     public static <T extends Statement> PreparedStatement<T> of(
         final String statementText,
         final T statement
     ) {
-      return new PreparedStatement<>(statementText, statement);
+      return new PreparedStatement<>(
+          statementText,
+          statement,
+          LazyMaskedText.of(statementText)
+      );
+    }
+
+    /**
+     * Create a prepared statement that shares the (lazily computed) masked text of
+     * {@code parsed}. Only valid when {@code statementText} is the text of {@code parsed}.
+     */
+    public static <T extends Statement> PreparedStatement<T> fromParsed(
+        final ParsedStatement parsed,
+        final T statement
+    ) {
+      return new PreparedStatement<>(
+          parsed.getUnMaskedStatementText(),
+          statement,
+          parsed.maskedStatementText
+      );
+    }
+
+    /**
+     * Create a prepared statement that shares the masked text of {@code other}, for use when the
+     * statement text is unchanged.
+     */
+    public static <T extends Statement> PreparedStatement<T> withMaskOf(
+        final PreparedStatement<?> other,
+        final T statement
+    ) {
+      return new PreparedStatement<>(
+          other.statementText,
+          statement,
+          other.maskedStatementText
+      );
     }
 
     /**
@@ -130,7 +170,7 @@ public interface KsqlParser {
      * @return Masked statement text
      */
     public String getMaskedStatementText() {
-      return maskedStatementText;
+      return maskedStatementText.get();
     }
 
     public T getStatement() {
@@ -139,7 +179,7 @@ public interface KsqlParser {
 
     @Override
     public String toString() {
-      return maskedStatementText;
+      return maskedStatementText.get();
     }
 
     @Override

@@ -2895,6 +2895,39 @@ public class KsqlEngineTest {
         .forEach(topic -> topicClient.createTopic(topic, partitionCount, (short) 1));
   }
 
+  @Test
+  public void shouldPrepareStatementWithNoVariablesUnchangedWhenSessionHasVariables() {
+    // Given:
+    setupKsqlEngineWithSharedRuntimeDisabled();
+    final ParsedStatement stmt = parse("CREATE STREAM FOO AS SELECT * FROM TEST1;").get(0);
+
+    // When:
+    final PreparedStatement<?> withVariables =
+        ksqlEngine.prepare(stmt, ImmutableMap.of("unused", "value"));
+    final PreparedStatement<?> withoutVariables = ksqlEngine.prepare(stmt, ImmutableMap.of());
+
+    // Then:
+    assertThat(withVariables.getUnMaskedStatementText(), is(stmt.getUnMaskedStatementText()));
+    assertThat(withVariables.getStatement(), is(withoutVariables.getStatement()));
+    assertThat(withVariables.getMaskedStatementText(), is(stmt.getMaskedStatementText()));
+  }
+
+  @Test
+  public void shouldSubstituteVariablesWhenPreparingStatement() {
+    // Given:
+    setupKsqlEngineWithSharedRuntimeDisabled();
+    final ParsedStatement stmt = parse("CREATE STREAM FOO AS SELECT * FROM ${src};").get(0);
+
+    // When:
+    final PreparedStatement<?> prepared =
+        ksqlEngine.prepare(stmt, ImmutableMap.of("src", "TEST1"));
+
+    // Then:
+    assertThat(prepared.getUnMaskedStatementText(), containsString("FROM TEST1"));
+    assertThat(prepared.getStatement(),
+        is(prepare(parse("CREATE STREAM FOO AS SELECT * FROM TEST1;").get(0)).getStatement()));
+  }
+
   private List<ParsedStatement> parse(final String sql) {
     return ksqlEngine.parse(sql);
   }

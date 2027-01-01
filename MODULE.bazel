@@ -3,9 +3,9 @@ module(
     version = "0.0.0",
 )  # not the Maven version
 
-bazel_dep(name = "rules_java", version = "9.6.1")
-bazel_dep(name = "bazel_skylib", version = "1.9.0")
-bazel_dep(name = "aspect_bazel_lib", version = "2.22.2")
+bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 bazel_dep(name = "contrib_rules_jvm", version = "0.31.1")
 
 # testng-engine reports TestNG skips (the reactive-streams TCK) as ABORTED, which contrib's JUnit 5
@@ -17,9 +17,9 @@ single_version_override(
     version = "0.31.1",
 )
 
-bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2")
-bazel_dep(name = "aspect_rules_lint", version = "2.3.0")
-bazel_dep(name = "rules_shell", version = "0.6.1")
+bazel_dep(name = "buildifier_prebuilt", version = "8.5.1.4")
+bazel_dep(name = "aspect_rules_lint", version = "2.9.1")
+bazel_dep(name = "rules_shell", version = "0.10.0")
 
 # Confluent's fork: upstream rules_jvm_external can't write POM <exclusion>s, which CP poms need.
 bazel_dep(name = "rules_jvm_external", version = "6.10")
@@ -35,7 +35,7 @@ single_version_override(
     version = "0.7.1",
 )
 
-bazel_dep(name = "rules_scala", version = "7.2.2")
+bazel_dep(name = "rules_scala", version = "7.4.1")
 
 scala_config = use_extension("@rules_scala//scala/extensions:config.bzl", "scala_config")
 use_repo(scala_config, "rules_scala_config")

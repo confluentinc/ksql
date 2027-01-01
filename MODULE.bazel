@@ -17,7 +17,7 @@ single_version_override(
     version = "0.31.1",
 )
 
-bazel_dep(name = "buildifier_prebuilt", version = "8.2.1.2")
+bazel_dep(name = "buildifier_prebuilt", version = "10.3.0.2")
 bazel_dep(name = "aspect_rules_lint", version = "2.3.0")
 bazel_dep(name = "rules_shell", version = "0.6.1")
 

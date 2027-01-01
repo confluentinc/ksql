@@ -25,7 +25,7 @@ bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "rules_jvm_external", version = "6.10")
 git_override(
     module_name = "rules_jvm_external",
-    commit = "7a12319762452416b294eca3909cda09eb9c3cbf",  # 6.10 with Bazel 9 support
+    commit = "378ebd2ed00e7f3e5eaeeffb2300b925600c7ab3",  # 6.10 with Bazel 9 support
     remote = "https://github.com/confluentinc/rules_jvm_external.git",
 )
 

@@ -593,56 +593,56 @@ maven.artifact(
     artifact = "netty-resolver-dns-native-macos",
     classifier = "osx-x86_64",
     group = "io.netty",
-    version = "4.1.138.Final",
+    version = "4.2.22.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-tcnative-boringssl-static",
     classifier = "linux-aarch_64",
     group = "io.netty",
-    version = "2.0.85.Final",
+    version = "2.0.87.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-tcnative-boringssl-static",
     classifier = "linux-x86_64",
     group = "io.netty",
-    version = "2.0.85.Final",
+    version = "2.0.87.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-tcnative-boringssl-static",
     classifier = "osx-aarch_64",
     group = "io.netty",
-    version = "2.0.85.Final",
+    version = "2.0.87.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-tcnative-boringssl-static",
     classifier = "osx-x86_64",
     group = "io.netty",
-    version = "2.0.85.Final",
+    version = "2.0.87.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-tcnative-boringssl-static",
     classifier = "windows-x86_64",
     group = "io.netty",
-    version = "2.0.85.Final",
+    version = "2.0.87.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-transport-native-epoll",
     classifier = "linux-x86_64",
     group = "io.netty",
-    version = "4.1.138.Final",
+    version = "4.2.22.Final",
 )
 maven.artifact(
     name = "maven",
     artifact = "netty-transport-native-kqueue",
     classifier = "osx-x86_64",
     group = "io.netty",
-    version = "4.1.138.Final",
+    version = "4.2.22.Final",
 )
 maven.artifact(
     name = "maven",

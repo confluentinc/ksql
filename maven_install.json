@@ -271,15 +271,15 @@
     "io.netty:netty-resolver": 1500916136,
     "io.netty:netty-resolver-dns": 109650764,
     "io.netty:netty-resolver-dns-classes-macos": -1862543979,
-    "io.netty:netty-resolver-dns-native-macos": 1288782776,
-    "io.netty:netty-tcnative-boringssl-static": -436532049,
+    "io.netty:netty-resolver-dns-native-macos": 1214232305,
+    "io.netty:netty-tcnative-boringssl-static": -755681979,
     "io.netty:netty-tcnative-classes": -1274175949,
     "io.netty:netty-tcnative-fips-boringssl-static": 446393753,
     "io.netty:netty-transport": 86706449,
     "io.netty:netty-transport-classes-epoll": -61810679,
     "io.netty:netty-transport-classes-kqueue": -437893307,
-    "io.netty:netty-transport-native-epoll": -1930561438,
-    "io.netty:netty-transport-native-kqueue": -1160155096,
+    "io.netty:netty-transport-native-epoll": 417645831,
+    "io.netty:netty-transport-native-kqueue": 996686977,
     "io.netty:netty-transport-native-unix-common": 1999749488,
     "io.opencensus:opencensus-api": 234910154,
     "io.opencensus:opencensus-contrib-http-util": 1499053841,
@@ -589,20 +589,20 @@
     "com.approvaltests:approvaltests-util:jar:sources": 1078819850,
     "com.approvaltests:approvaltests:jar:sources": 1775429242,
     "com.azure:azure-core": 1433725955,
-    "com.azure:azure-core-http-netty": 1647651108,
+    "com.azure:azure-core-http-netty": -1076084120,
     "com.azure:azure-core-http-netty:jar:sources": -1976903719,
     "com.azure:azure-core:jar:sources": 771734196,
-    "com.azure:azure-identity": 559782040,
+    "com.azure:azure-identity": -1618757741,
     "com.azure:azure-identity:jar:sources": -2008075226,
     "com.azure:azure-json": 31707403,
     "com.azure:azure-json:jar:sources": -337573252,
-    "com.azure:azure-security-keyvault-keys": -1562641391,
+    "com.azure:azure-security-keyvault-keys": -1357816334,
     "com.azure:azure-security-keyvault-keys:jar:sources": -2031347248,
-    "com.azure:azure-storage-blob": -1131012718,
+    "com.azure:azure-storage-blob": 312494557,
     "com.azure:azure-storage-blob:jar:sources": -871261326,
-    "com.azure:azure-storage-common": 2009865150,
+    "com.azure:azure-storage-common": -969427313,
     "com.azure:azure-storage-common:jar:sources": -1622181445,
-    "com.azure:azure-storage-internal-avro": -721605086,
+    "com.azure:azure-storage-internal-avro": -592572271,
     "com.azure:azure-storage-internal-avro:jar:sources": 744155136,
     "com.azure:azure-xml": 100579212,
     "com.azure:azure-xml:jar:sources": 753850251,
@@ -1049,8 +1049,8 @@
     "io.netty:netty-resolver-dns": 590786820,
     "io.netty:netty-resolver-dns-classes-macos": -2123937981,
     "io.netty:netty-resolver-dns-classes-macos:jar:sources": 1511812881,
-    "io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64": 1171612360,
-    "io.netty:netty-resolver-dns-native-macos:jar:sources": 1938247606,
+    "io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64": 653159785,
+    "io.netty:netty-resolver-dns-native-macos:jar:sources": 1817630883,
     "io.netty:netty-resolver-dns:jar:sources": 348986709,
     "io.netty:netty-resolver:jar:sources": -1623352317,
     "io.netty:netty-tcnative-boringssl-static": -688424350,
@@ -1068,10 +1068,10 @@
     "io.netty:netty-transport-classes-epoll:jar:sources": 1940798980,
     "io.netty:netty-transport-classes-kqueue": 116579622,
     "io.netty:netty-transport-classes-kqueue:jar:sources": 1839275642,
-    "io.netty:netty-transport-native-epoll:jar:linux-x86_64": 1565720639,
-    "io.netty:netty-transport-native-epoll:jar:sources": 642043634,
-    "io.netty:netty-transport-native-kqueue:jar:osx-x86_64": 26556211,
-    "io.netty:netty-transport-native-kqueue:jar:sources": -1308886758,
+    "io.netty:netty-transport-native-epoll:jar:linux-x86_64": -1259292915,
+    "io.netty:netty-transport-native-epoll:jar:sources": 1836932034,
+    "io.netty:netty-transport-native-kqueue:jar:osx-x86_64": -489456691,
+    "io.netty:netty-transport-native-kqueue:jar:sources": -1761460688,
     "io.netty:netty-transport-native-unix-common": -1913897977,
     "io.netty:netty-transport-native-unix-common:jar:sources": 415270909,
     "io.netty:netty-transport:jar:sources": 1704594430,
@@ -1115,9 +1115,9 @@
     "io.opentelemetry:opentelemetry-sdk:jar:sources": -438354653,
     "io.perfmark:perfmark-api": -679624227,
     "io.perfmark:perfmark-api:jar:sources": 1191614098,
-    "io.projectreactor.netty:reactor-netty-core": 1108328934,
+    "io.projectreactor.netty:reactor-netty-core": -464277311,
     "io.projectreactor.netty:reactor-netty-core:jar:sources": 147318559,
-    "io.projectreactor.netty:reactor-netty-http": -350785853,
+    "io.projectreactor.netty:reactor-netty-http": -1787366821,
     "io.projectreactor.netty:reactor-netty-http:jar:sources": -2048539515,
     "io.projectreactor:reactor-core": -622235752,
     "io.projectreactor:reactor-core:jar:sources": 51242627,
@@ -1276,11 +1276,11 @@
     "org.apache.kafka:kafka-streams": 895680164,
     "org.apache.kafka:kafka-streams-test-utils": 2789210,
     "org.apache.kafka:kafka-test-common-internal-api": -121428837,
-    "org.apache.kafka:kafka-test-common-runtime": 1088330196,
+    "org.apache.kafka:kafka-test-common-runtime": 2060474933,
     "org.apache.kafka:kafka-tools-api": 1714994618,
     "org.apache.kafka:kafka-transaction-coordinator": 937924322,
-    "org.apache.kafka:kafka_2.13": -1916631711,
-    "org.apache.kafka:kafka_2.13:jar:test": -1728204795,
+    "org.apache.kafka:kafka_2.13": 1243872591,
+    "org.apache.kafka:kafka_2.13:jar:test": 1933512435,
     "org.apache.logging.log4j:log4j-1.2-api": 873369918,
     "org.apache.logging.log4j:log4j-1.2-api:jar:sources": -90805007,
     "org.apache.logging.log4j:log4j-api": 341350316,
@@ -1597,6 +1597,9 @@
     "software.amazon.awssdk:utils:jar:sources": -182685120,
     "software.amazon.eventstream:eventstream": -315294403,
     "software.amazon.eventstream:eventstream:jar:sources": -1840738454
+  },
+  "conflict_resolution": {
+    "io.netty:netty-tcnative-boringssl-static:2.0.87.Final": "io.netty:netty-tcnative-boringssl-static:2.0.85.Final"
   },
   "artifacts": {
     "at.yawk.lz4:lz4-java": {
@@ -3385,10 +3388,10 @@
     },
     "io.netty:netty-resolver-dns-native-macos": {
       "shasums": {
-        "osx-x86_64": "7cbf1470531a921ac371f15dcf0d6f6a969131a05983921dd1d0514c7c10ce41",
-        "sources": "0ed1622a7b4cfcdb03e4352e90f21036a85975df2688571c4da2611b08a58b87"
+        "osx-x86_64": "878bf1c9f9e9f864ef01bcd1dbae24a6342ffe9aa2ac6f9290afd92b8b692f8d",
+        "sources": "cffa58d9aa1f997374b9912fec72bf9517a71d4ee2ed1638511b2acf65d6d29f"
       },
-      "version": "4.1.138.Final"
+      "version": "4.2.22.Final"
     },
     "io.netty:netty-tcnative-boringssl-static": {
       "shasums": {
@@ -3438,17 +3441,17 @@
     },
     "io.netty:netty-transport-native-epoll": {
       "shasums": {
-        "linux-x86_64": "64550d1a5cbbb2e90f7c4aee91b53346862382ab6e579d081fbbf45e9038acfa",
-        "sources": "0880289bb04d98f8fa1ae54022e841d43ea7ec384792e20d49b37139c8bf338c"
+        "linux-x86_64": "c1af1f0b7db1c735269c4eaf9762c9b2b93c41aa99ab8906abdcb0f5b08ccab9",
+        "sources": "ec3f850e7011bf5605fd42e8d66104d249d1446d03b056c9b45d228e4cf608c4"
       },
-      "version": "4.1.138.Final"
+      "version": "4.2.22.Final"
     },
     "io.netty:netty-transport-native-kqueue": {
       "shasums": {
-        "osx-x86_64": "b23a7f138f865a8190da3c7f39942047f591d82ba0d39984e0b3a7c577f7fb2e",
-        "sources": "208c3ce399a445925e233d61bc4bb7eaa14d1b1149c23fd1911fd6a9f7740ccd"
+        "osx-x86_64": "ead78a5344687052e570655ac661647662ad6541cce9c51d284794cc7138788f",
+        "sources": "caca04f4e0b0c12bef2cee294c45ff77de3516b9e3e60dc2e45e3eed75ec81aa"
       },
-      "version": "4.1.138.Final"
+      "version": "4.2.22.Final"
     },
     "io.netty:netty-transport-native-unix-common": {
       "shasums": {
